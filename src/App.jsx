@@ -5,6 +5,7 @@ import AppLayout from './components/AppLayout.jsx'
 import Landing from './pages/Landing.jsx'
 import { ForgotPassword, Login, Signup } from './pages/Auth.jsx'
 import Onboarding from './pages/Onboarding.jsx'
+import { translate as t } from './i18n/lang.js'
 
 // App pages are code-split so the landing page loads fast.
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
@@ -45,15 +46,15 @@ function NotFound() {
   return (
     <div className="auth-page">
       <div className="auth-card center">
-        <h1>Page not found</h1>
-        <p className="muted">The page you’re looking for doesn’t exist.</p>
-        <Link to="/" className="btn btn-primary">Go home</Link>
+        <h1>{t('notFound.title')}</h1>
+        <p className="muted">{t('notFound.text')}</p>
+        <Link to="/" className="btn btn-primary">{t('notFound.home')}</Link>
       </div>
     </div>
   )
 }
 
-const Loading = () => <div className="page-loading"><span className="spinner" aria-label="Loading" /></div>
+const Loading = () => <div className="page-loading"><span className="spinner" aria-label={t('common.loading')} /></div>
 
 export default function App() {
   return (

@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Users, Building2, Contact, CalendarClock, DollarSign, FileText, Search, Eye, Trash2, LogOut, ShieldCheck, Languages, KeyRound,
+  Users, Building2, Contact, CalendarClock, DollarSign, FileText, Search, Eye, Trash2, LogOut, ShieldCheck, KeyRound,
 } from 'lucide-react'
 import { useStore } from '../context/StoreContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { ConfirmDialog, EmptyState, Field, Logo, Modal, StatCard } from '../components/ui.jsx'
 import { passwordStrength } from '../lib/format.js'
+import { LangToggle, useI18n } from '../i18n/index.jsx'
+import { activityText } from '../i18n/lang.js'
 
 /* ---------------- i18n (admin panel only) ---------------- */
 
+// Admin-only strings (the language itself comes from the global LanguageProvider).
 const STRINGS = {
   en: {
     title: 'Platform admin',
@@ -57,23 +60,7 @@ const STRINGS = {
   },
 }
 
-const LANG_KEY = 'cleanflow:admin-lang'
 const LOCALES = { en: 'en-US', pt: 'pt-BR' }
-
-function useAdminLang() {
-  const [lang, setLangState] = useState(() => {
-    try {
-      const saved = localStorage.getItem(LANG_KEY)
-      if (saved === 'en' || saved === 'pt') return saved
-    } catch { /* ignore */ }
-    return navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en'
-  })
-  const setLang = (l) => {
-    setLangState(l)
-    try { localStorage.setItem(LANG_KEY, l) } catch { /* ignore */ }
-  }
-  return [lang, setLang]
-}
 
 /* ---------------- Page ---------------- */
 
@@ -81,7 +68,7 @@ export default function Admin() {
   const { admin, auth } = useStore()
   const navigate = useNavigate()
   const toast = useToast()
-  const [lang, setLang] = useAdminLang()
+  const { lang } = useI18n()
   const t = STRINGS[lang]
   const locale = LOCALES[lang]
   const [query, setQuery] = useState('')
@@ -135,11 +122,7 @@ export default function Admin() {
             <span className="tag tag-purple"><ShieldCheck size={13} /> Admin</span>
           </div>
           <div className="btn-row">
-            <div className="lang-toggle" role="group" aria-label={t.language}>
-              <Languages size={16} />
-              <button className={lang === 'pt' ? 'active' : ''} onClick={() => setLang('pt')} aria-pressed={lang === 'pt'}>PT</button>
-              <button className={lang === 'en' ? 'active' : ''} onClick={() => setLang('en')} aria-pressed={lang === 'en'}>EN</button>
-            </div>
+            <LangToggle />
             <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label={t.settings} title={t.settings}><KeyRound size={18} /></button>
             <button className="btn btn-ghost btn-sm" onClick={() => { auth.logOut(); navigate('/login') }}>
               <LogOut size={16} /> <span className="hide-mobile">{t.logout}</span>
@@ -251,7 +234,7 @@ export default function Admin() {
           {current.data.activity.length === 0 ? <p className="muted">{t.noActivity}</p> : (
             <ul className="activity">
               {current.data.activity.slice(0, 8).map((x) => (
-                <li key={x.id}><span className="activity-dot" /> <span>{x.text}</span> <time className="muted">{date(x.at)}</time></li>
+                <li key={x.id}><span className="activity-dot" /> <span>{activityText(x)}</span> <time className="muted">{date(x.at)}</time></li>
               ))}
             </ul>
           )}

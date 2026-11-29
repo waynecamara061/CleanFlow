@@ -1,4 +1,5 @@
 import { formatUSD } from './money.js'
+import { localeFor, translate } from '../i18n/lang.js'
 
 /**
  * Transparent, integer-cents quote calculation.
@@ -12,10 +13,10 @@ export function calculateQuote({ settings, sqft = 0, bedrooms = 0, bathrooms = 0
   const baths = n(bathrooms)
   const area = n(sqft)
   const lines = [
-    { label: 'Base price', amount: s.base },
-    { label: `Bedrooms (${beds} × ${formatUSD(s.bedroom)})`, amount: beds * s.bedroom },
-    { label: `Bathrooms (${baths} × ${formatUSD(s.bathroom)})`, amount: baths * s.bathroom },
-    { label: `Square footage (${area.toLocaleString('en-US')} sq ft × ${s.sqft}¢)`, amount: area * s.sqft },
+    { label: translate('quote.line.base'), amount: s.base },
+    { label: translate('quote.line.bedrooms', { n: beds, rate: formatUSD(s.bedroom) }), amount: beds * s.bedroom },
+    { label: translate('quote.line.bathrooms', { n: baths, rate: formatUSD(s.bathroom) }), amount: baths * s.bathroom },
+    { label: translate('quote.line.sqft', { n: area.toLocaleString(localeFor()), rate: s.sqft }), amount: area * s.sqft },
     ...addons.map((a) => ({ label: a.name, amount: a.price, addon: true })),
   ]
   const total = lines.reduce((acc, l) => acc + l.amount, 0)

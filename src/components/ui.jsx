@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { statusLabel } from '../lib/constants.js'
+import { translate } from '../i18n/lang.js'
 
 export function Logo({ to = '/', compact = false }) {
   return (
@@ -55,7 +56,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
       <div className={`modal modal-${size}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button className="icon-btn modal-close" onClick={onClose} aria-label="Close">
+          <button className="icon-btn modal-close" onClick={onClose} aria-label={translate('common.close')}>
             <X size={18} />
           </button>
         </div>
@@ -66,7 +67,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md' }) {
   )
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', danger = true, onConfirm, onCancel }) {
+export function ConfirmDialog({ open, title, message, confirmLabel = translate('common.delete'), danger = true, onConfirm, onCancel }) {
   return (
     <Modal
       open={open}
@@ -75,7 +76,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Delete', d
       size="sm"
       footer={
         <>
-          <button className="btn btn-ghost" onClick={onCancel}>Cancel</button>
+          <button className="btn btn-ghost" onClick={onCancel}>{translate('common.cancel')}</button>
           <button className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm}>{confirmLabel}</button>
         </>
       }

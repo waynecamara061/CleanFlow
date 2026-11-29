@@ -11,14 +11,8 @@ import { formatUSD } from '../lib/money.js'
 import { endOfMonth, formatDateLong, formatTime, startOfMonth } from '../lib/dates.js'
 import { monthlySeries, revenueCents } from '../lib/finance.js'
 import RevenueChart from '../components/RevenueChart.jsx'
+import { activityText, timeAgo, translate as t } from '../i18n/lang.js'
 
-const timeAgo = (iso) => {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`
-  return `${Math.floor(s / 86400)}d ago`
-}
 
 export default function Dashboard() {
   const { data, actions, today, clientsById, activeClients } = useBusiness()
@@ -43,11 +37,11 @@ export default function Dashboard() {
   }, [data.appointments, data.expenses, data.quotes, today])
 
   const checklist = [
-    { label: 'Set up your business', done: Boolean(data.business) },
-    { label: 'Add your first client', done: data.clients.length > 0, action: () => setModal('client') },
-    { label: 'Book your first appointment', done: data.appointments.length > 0, action: () => setModal('appt') },
-    { label: 'Review your cleaning prices', done: Boolean(data.pricingReviewed), action: () => navigate('/app/settings?tab=pricing') },
-    { label: 'Create your first quote', done: data.quotes.length > 0, action: () => navigate('/app/quotes') },
+    { label: t('dash.gs.business'), done: Boolean(data.business) },
+    { label: t('dash.gs.client'), done: data.clients.length > 0, action: () => setModal('client') },
+    { label: t('dash.gs.appt'), done: data.appointments.length > 0, action: () => setModal('appt') },
+    { label: t('dash.gs.pricing'), done: Boolean(data.pricingReviewed), action: () => navigate('/app/settings?tab=pricing') },
+    { label: t('dash.gs.quote'), done: data.quotes.length > 0, action: () => navigate('/app/quotes') },
   ]
   const doneCount = checklist.filter((c) => c.done).length
   const isNew = data.clients.length === 0 && data.appointments.length === 0
@@ -57,12 +51,12 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader
-        title={firstName ? `Hi, ${firstName}` : 'Dashboard'}
+        title={firstName ? t('dash.hi', { name: firstName }) : t('nav.dashboard')}
         subtitle={formatDateLong(today, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         actions={
           <>
-            <button className="btn btn-ghost" onClick={() => setModal('client')}><Plus size={16} /> Client</button>
-            <button className="btn btn-primary" onClick={() => setModal('appt')}><Plus size={16} /> Appointment</button>
+            <button className="btn btn-ghost" onClick={() => setModal('client')}><Plus size={16} /> {t('dash.client')}</button>
+            <button className="btn btn-primary" onClick={() => setModal('appt')}><Plus size={16} /> {t('dash.appointment')}</button>
           </>
         }
       />
@@ -71,12 +65,12 @@ export default function Dashboard() {
         <section className="card getting-started">
           <div className="gs-head">
             <div>
-              <h2><Sparkles size={18} /> Getting started</h2>
-              <p className="muted">{doneCount} of {checklist.length} done</p>
+              <h2><Sparkles size={18} /> {t('dash.gs.title')}</h2>
+              <p className="muted">{t('dash.gs.progress', { done: doneCount, total: checklist.length })}</p>
             </div>
             {isNew && (
-              <button className="btn btn-ghost btn-sm" onClick={() => { actions.loadSampleData(); toast('Sample data loaded — remove it anytime in Settings') }}>
-                Load sample data
+              <button className="btn btn-ghost btn-sm" onClick={() => { actions.loadSampleData(); toast(t('dash.sampleToast')) }}>
+                {t('common.loadSample')}
               </button>
             )}
           </div>
@@ -93,22 +87,22 @@ export default function Dashboard() {
       )}
 
       <section className="stats-grid">
-        <StatCard icon={Users} label="Total clients" value={activeClients.length} />
-        <StatCard icon={CalendarClock} label="Upcoming" value={stats.upcoming.length} hint="Scheduled from today" accent="purple" />
-        <StatCard icon={CheckCircle2} label="Completed" value={stats.completedMonth} hint="This month" />
-        <StatCard icon={DollarSign} label="Revenue" value={formatUSD(stats.revenueMonth)} hint="Completed jobs this month" accent="purple" />
-        <StatCard icon={FileText} label="Pending quotes" value={stats.pendingQuotes} hint="Draft or sent" />
+        <StatCard icon={Users} label={t('dash.stat.clients')} value={activeClients.length} />
+        <StatCard icon={CalendarClock} label={t('dash.stat.upcoming')} value={stats.upcoming.length} hint={t('dash.stat.upcomingHint')} accent="purple" />
+        <StatCard icon={CheckCircle2} label={t('status.completed')} value={stats.completedMonth} hint={t('dash.stat.thisMonth')} />
+        <StatCard icon={DollarSign} label={t('fin.revenue')} value={formatUSD(stats.revenueMonth)} hint={t('dash.stat.revenueHint')} accent="purple" />
+        <StatCard icon={FileText} label={t('dash.stat.pendingQuotes')} value={stats.pendingQuotes} hint={t('dash.stat.pendingHint')} />
       </section>
 
       <div className="grid-2">
         <section className="card">
           <div className="card-head">
-            <h2><Clock size={18} /> Upcoming appointments</h2>
-            <Link to="/app/calendar" className="link-sm">Open calendar</Link>
+            <h2><Clock size={18} /> {t('dash.upcoming')}</h2>
+            <Link to="/app/calendar" className="link-sm">{t('dash.openCalendar')}</Link>
           </div>
           {stats.upcoming.length === 0 ? (
-            <EmptyState icon={CalendarClock} title="Nothing scheduled" text="Book an appointment and it will show up here."
-              action={<button className="btn btn-primary btn-sm" onClick={() => setModal('appt')}>Book appointment</button>} />
+            <EmptyState icon={CalendarClock} title={t('dash.nothingScheduled')} text={t('dash.nothingScheduledText')}
+              action={<button className="btn btn-primary btn-sm" onClick={() => setModal('appt')}>{t('dash.bookAppt')}</button>} />
           ) : (
             <ul className="list">
               {stats.upcoming.slice(0, 6).map((a) => (
@@ -118,7 +112,7 @@ export default function Dashboard() {
                     <strong>{a.date.slice(8)}</strong>
                   </div>
                   <div className="list-main">
-                    <strong>{clientsById[a.clientId]?.fullName ?? 'Unknown client'}</strong>
+                    <strong>{clientsById[a.clientId]?.fullName ?? '—'}</strong>
                     <span className="muted">{formatDateLong(a.date, { weekday: 'short' })} · {formatTime(a.time)} · {a.serviceName}</span>
                   </div>
                   <span className="money">{formatUSD(a.price)}</span>
@@ -130,11 +124,11 @@ export default function Dashboard() {
 
         <section className="card">
           <div className="card-head">
-            <h2><DollarSign size={18} /> Revenue overview</h2>
-            <Link to="/app/finances" className="link-sm">Finances</Link>
+            <h2><DollarSign size={18} /> {t('dash.revenueOverview')}</h2>
+            <Link to="/app/finances" className="link-sm">{t('nav.finances')}</Link>
           </div>
           {stats.series.every((m) => m.revenue === 0 && m.expenses === 0) ? (
-            <EmptyState icon={Wallet} title="No revenue yet" text="Revenue appears when you mark appointments as completed." />
+            <EmptyState icon={Wallet} title={t('dash.noRevenue')} text={t('dash.noRevenueText')} />
           ) : (
             <RevenueChart series={stats.series} />
           )}
@@ -143,25 +137,25 @@ export default function Dashboard() {
 
       <div className="grid-2">
         <section className="card">
-          <div className="card-head"><h2><Activity size={18} /> Recent activity</h2></div>
+          <div className="card-head"><h2><Activity size={18} /> {t('dash.recentActivity')}</h2></div>
           {data.activity.length === 0 ? (
-            <p className="muted">Your recent actions will appear here.</p>
+            <p className="muted">{t('dash.noActivity')}</p>
           ) : (
             <ul className="activity">
               {data.activity.slice(0, 7).map((a) => (
-                <li key={a.id}><span className="activity-dot" /> <span>{a.text}</span> <time className="muted">{timeAgo(a.at)}</time></li>
+                <li key={a.id}><span className="activity-dot" /> <span>{activityText(a)}</span> <time className="muted">{timeAgo(a.at)}</time></li>
               ))}
             </ul>
           )}
         </section>
 
         <section className="card">
-          <div className="card-head"><h2>Quick actions</h2></div>
+          <div className="card-head"><h2>{t('dash.quickActions')}</h2></div>
           <div className="quick-actions">
-            <button onClick={() => setModal('client')}><Users size={20} /><span>Add client</span></button>
-            <button onClick={() => setModal('appt')}><CalendarClock size={20} /><span>Book appointment</span></button>
-            <button onClick={() => navigate('/app/quotes')}><Calculator size={20} /><span>New quote</span></button>
-            <button onClick={() => navigate('/app/finances?new=1')}><Wallet size={20} /><span>Log expense</span></button>
+            <button onClick={() => setModal('client')}><Users size={20} /><span>{t('dash.qa.client')}</span></button>
+            <button onClick={() => setModal('appt')}><CalendarClock size={20} /><span>{t('dash.bookAppt')}</span></button>
+            <button onClick={() => navigate('/app/quotes')}><Calculator size={20} /><span>{t('dash.qa.quote')}</span></button>
+            <button onClick={() => navigate('/app/finances?new=1')}><Wallet size={20} /><span>{t('dash.qa.expense')}</span></button>
           </div>
         </section>
       </div>

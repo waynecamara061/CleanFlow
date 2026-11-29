@@ -2,6 +2,8 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../context/StoreContext.jsx'
 import { Logo } from '../components/ui.jsx'
 import BusinessForm from '../components/BusinessForm.jsx'
+import { translate as t } from '../i18n/lang.js'
+import { LangToggle } from '../i18n/index.jsx'
 
 export default function Onboarding() {
   const { session, actions } = useStore()
@@ -11,13 +13,13 @@ export default function Onboarding() {
     <div className="auth-page">
       <div className="auth-glow" aria-hidden="true" />
       <div className="auth-card auth-card-wide">
-        <Logo />
-        <span className="eyebrow">Step 1 of 1</span>
-        <h1>Set up your business</h1>
-        <p className="muted">This shows up on your quotes and keeps your schedule in the right timezone. You can change it anytime.</p>
+        <div className="row-between"><Logo /><LangToggle /></div>
+        <span className="eyebrow">{t('onb.step')}</span>
+        <h1>{t('onb.title')}</h1>
+        <p className="muted">{t('onb.text')}</p>
         <BusinessForm
           initial={{ email: session?.email }}
-          submitLabel="Continue to dashboard"
+          submitLabel={t('onb.continue')}
           onSubmit={(business) => {
             actions.setBusiness({ ...business, currency: 'USD' })
             navigate('/app', { replace: true })

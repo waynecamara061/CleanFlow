@@ -1,32 +1,20 @@
-export const SERVICE_TYPES = [
-  { value: 'standard', label: 'Standard Cleaning' },
-  { value: 'deep', label: 'Deep Cleaning' },
-  { value: 'move_in', label: 'Move-In Cleaning' },
-  { value: 'move_out', label: 'Move-Out Cleaning' },
-]
-export const serviceLabel = (v) => SERVICE_TYPES.find((s) => s.value === v)?.label ?? v
+import { translate } from '../i18n/lang.js'
 
-export const APPOINTMENT_STATUSES = [
-  { value: 'scheduled', label: 'Scheduled' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'cancelled', label: 'Cancelled' },
-  { value: 'no_show', label: 'No-show' },
-]
+// Labels are getters so they always reflect the current language.
+const option = (value, prefix) => ({ value, get label() { return translate(`${prefix}.${value}`) } })
 
-export const QUOTE_STATUSES = [
-  { value: 'draft', label: 'Draft' },
-  { value: 'sent', label: 'Sent' },
-  { value: 'accepted', label: 'Accepted' },
-  { value: 'rejected', label: 'Rejected' },
-  { value: 'expired', label: 'Expired' },
-]
+export const SERVICE_TYPES = ['standard', 'deep', 'move_in', 'move_out'].map((v) => option(v, 'service'))
+export const serviceLabel = (v) => translate(`service.${v}`)
 
+export const APPOINTMENT_STATUSES = ['scheduled', 'completed', 'cancelled', 'no_show'].map((v) => option(v, 'status'))
+export const QUOTE_STATUSES = ['draft', 'sent', 'accepted', 'rejected', 'expired'].map((v) => option(v, 'status'))
+export const statusLabel = (v) => translate(`status.${v}`)
+
+// Stored values stay in English; only the label is translated.
 export const EXPENSE_CATEGORIES = [
   'Cleaning supplies', 'Transportation', 'Equipment', 'Marketing', 'Insurance', 'Business expenses', 'Other',
 ]
-
-export const statusLabel = (v) =>
-  [...APPOINTMENT_STATUSES, ...QUOTE_STATUSES].find((s) => s.value === v)?.label ?? v
+export const categoryLabel = (c) => translate(`category.${c}`)
 
 // Starting points the owner can change in Settings. Money in cents; `sqft` is cents per square foot.
 export const DEFAULT_QUOTE_SETTINGS = {
@@ -36,23 +24,16 @@ export const DEFAULT_QUOTE_SETTINGS = {
   move_out: { base: 18000, bedroom: 3000, bathroom: 3500, sqft: 6 },
 }
 
-export const DEFAULT_ADDONS = [
-  { name: 'Inside oven', price: 3500 },
-  { name: 'Inside refrigerator', price: 3500 },
-  { name: 'Interior windows', price: 4500 },
-  { name: 'Laundry (per load)', price: 2000 },
-  { name: 'Baseboards', price: 3000 },
+/** Default add-ons, named in the language active when the account is created. */
+export const defaultAddons = () => [
+  { name: translate('addon.oven'), price: 3500 },
+  { name: translate('addon.fridge'), price: 3500 },
+  { name: translate('addon.windows'), price: 4500 },
+  { name: translate('addon.laundry'), price: 2000 },
+  { name: translate('addon.baseboards'), price: 3000 },
 ]
 
 export const PLANS = [
-  {
-    id: 'starter', name: 'Starter', price: 12,
-    blurb: 'Everything a solo cleaner needs to run the business.',
-    features: ['Unlimited clients', 'Appointments & calendar', 'Quote calculator', 'Revenue & expense tracking'],
-  },
-  {
-    id: 'team', name: 'Team', price: 24, soon: true,
-    blurb: 'For small crews. Team features are on the roadmap.',
-    features: ['Everything in Starter', 'Team members (coming soon)', 'Shared calendar (coming soon)', 'Priority support'],
-  },
+  { id: 'starter', price: 12, features: ['plan.f.clients', 'plan.f.appointments', 'plan.f.quotes', 'plan.f.finances'] },
+  { id: 'team', price: 24, soon: true, features: ['plan.f.everything', 'plan.f.team', 'plan.f.sharedCal', 'plan.f.support'] },
 ]

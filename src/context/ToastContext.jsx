@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useState } from 'react'
 import { CheckCircle2, AlertCircle, X } from 'lucide-react'
+import { translate } from '../i18n/lang.js'
 
 const ToastContext = createContext(() => {})
 
@@ -23,7 +24,7 @@ export function ToastProvider({ children }) {
           <div key={t.id} className={`toast toast-${t.type}`}>
             {t.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
             <span>{t.message}</span>
-            <button className="icon-btn" onClick={() => dismiss(t.id)} aria-label="Dismiss">
+            <button className="icon-btn" onClick={() => dismiss(t.id)} aria-label={translate('common.dismiss')}>
               <X size={16} />
             </button>
           </div>

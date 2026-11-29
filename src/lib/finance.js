@@ -1,3 +1,5 @@
+import { localeFor } from '../i18n/lang.js'
+
 /** Revenue only counts completed appointments (never scheduled, cancelled or no-show). */
 export function revenueCents(appointments, from, to) {
   return appointments
@@ -22,7 +24,7 @@ export function monthlySeries(appointments, expenses, endISO, count = 6) {
     const expenses_ = expensesCents(expenses.filter((e) => e.date.startsWith(key)))
     out.push({
       key,
-      label: new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(d),
+      label: new Intl.DateTimeFormat(localeFor(), { month: 'short', timeZone: 'UTC' }).format(d),
       revenue, expenses: expenses_, profit: revenue - expenses_,
     })
   }

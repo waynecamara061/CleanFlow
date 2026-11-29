@@ -1,3 +1,5 @@
+import { getLang, localeFor } from '../i18n/lang.js'
+
 // Dates are stored as "YYYY-MM-DD" strings and times as "HH:MM" (business local time).
 // Calendar math is done in UTC so the browser's own timezone never shifts a day.
 
@@ -85,16 +87,16 @@ export function monthGrid(iso) {
   return Array.from({ length: 42 }, (_, i) => addDays(start, i))
 }
 
-/** "YYYY-MM-DD" -> "MM/DD/YYYY" */
-export function formatDate(iso) {
+/** "YYYY-MM-DD" -> "MM/DD/YYYY" (English) or "DD/MM/YYYY" (Portuguese) */
+export function formatDate(iso, lang = getLang()) {
   if (!iso) return ''
   const [y, m, d] = iso.split('-')
-  return `${m}/${d}/${y}`
+  return lang === 'pt' ? `${d}/${m}/${y}` : `${m}/${d}/${y}`
 }
 
 export function formatDateLong(iso, opts = { weekday: 'short', month: 'short', day: 'numeric' }) {
   if (!iso) return ''
-  return new Intl.DateTimeFormat('en-US', { ...opts, timeZone: 'UTC' }).format(fromISO(iso))
+  return new Intl.DateTimeFormat(localeFor(), { ...opts, timeZone: 'UTC' }).format(fromISO(iso))
 }
 
 export function monthLabel(iso) {
@@ -102,9 +104,10 @@ export function monthLabel(iso) {
 }
 
 /** "14:30" -> "2:30 PM" */
-export function formatTime(hhmm) {
+export function formatTime(hhmm, lang = getLang()) {
   if (!hhmm) return ''
   const [h, m] = hhmm.split(':').map(Number)
+  if (lang === 'pt') return `${pad(h)}:${pad(m)}`
   const suffix = h >= 12 ? 'PM' : 'AM'
   return `${((h + 11) % 12) + 1}:${pad(m)} ${suffix}`
 }
@@ -119,5 +122,5 @@ export function formatDuration(min) {
   const h = Math.floor(min / 60)
   const m = min % 60
   if (!h) return `${m} min`
-  return m ? `${h} hr ${m} min` : `${h} hr`
+  return m ? `${h} h ${m} min` : `${h} h`
 }

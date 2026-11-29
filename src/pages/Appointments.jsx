@@ -8,6 +8,7 @@ import AppointmentDetails, { StatusActions } from '../components/AppointmentDeta
 import { APPOINTMENT_STATUSES } from '../lib/constants.js'
 import { formatDate, formatDateLong, formatTime } from '../lib/dates.js'
 import { formatUSD } from '../lib/money.js'
+import { translate as t } from '../i18n/lang.js'
 
 const PAGE_SIZE = 25
 
@@ -47,32 +48,32 @@ export default function Appointments() {
 
   return (
     <>
-      <PageHeader title="Appointments" subtitle="Book, track and update your cleanings."
-        actions={<button className="btn btn-primary" onClick={() => setParams({ new: '1' })}><Plus size={16} /> New appointment</button>} />
+      <PageHeader title={t('nav.appointments')} subtitle={t('appt.subtitle')}
+        actions={<button className="btn btn-primary" onClick={() => setParams({ new: '1' })}><Plus size={16} /> {t('appt.new')}</button>} />
 
       <div className="toolbar toolbar-wrap">
         <div className="search">
           <Search size={16} />
-          <input placeholder="Search client, service or notes" value={filters.q} onChange={set('q')} aria-label="Search appointments" />
+          <input placeholder={t('appt.search')} value={filters.q} onChange={set('q')} aria-label={t('appt.search')} />
         </div>
-        <select value={filters.range} onChange={set('range')} aria-label="Date range">
-          <option value="upcoming">Upcoming</option>
-          <option value="past">Past</option>
-          <option value="all">All dates</option>
-          <option value="custom">Custom range</option>
+        <select value={filters.range} onChange={set('range')} aria-label={t('common.dateRange')}>
+          <option value="upcoming">{t('appt.range.upcoming')}</option>
+          <option value="past">{t('appt.range.past')}</option>
+          <option value="all">{t('appt.range.all')}</option>
+          <option value="custom">{t('common.customRange')}</option>
         </select>
         {filters.range === 'custom' && (
           <>
-            <input type="date" value={filters.from} onChange={set('from')} aria-label="From date" />
-            <input type="date" value={filters.to} onChange={set('to')} aria-label="To date" />
+            <input type="date" value={filters.from} onChange={set('from')} aria-label={t('common.from')} />
+            <input type="date" value={filters.to} onChange={set('to')} aria-label={t('common.to')} />
           </>
         )}
-        <select value={filters.status} onChange={set('status')} aria-label="Status">
-          <option value="all">All statuses</option>
+        <select value={filters.status} onChange={set('status')} aria-label={t('field.status')}>
+          <option value="all">{t('common.allStatuses')}</option>
           {APPOINTMENT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
-        <select value={filters.client} onChange={set('client')} aria-label="Client">
-          <option value="all">All clients</option>
+        <select value={filters.client} onChange={set('client')} aria-label={t('field.client')}>
+          <option value="all">{t('appt.allClients')}</option>
           {activeClients.map((c) => <option key={c.id} value={c.id}>{c.fullName}</option>)}
         </select>
       </div>
@@ -80,9 +81,9 @@ export default function Appointments() {
       {rows.length === 0 ? (
         <div className="card">
           <EmptyState icon={CalendarClock}
-            title={data.appointments.length ? 'No appointments match these filters' : 'No appointments yet'}
-            text={data.appointments.length ? 'Try changing the date range or status.' : 'Book your first cleaning to get started.'}
-            action={!data.appointments.length && <button className="btn btn-primary" onClick={() => setParams({ new: '1' })}><Plus size={16} /> Book appointment</button>} />
+            title={data.appointments.length ? t('appt.noMatch') : t('appt.emptyTitle')}
+            text={data.appointments.length ? t('appt.noMatchText') : t('appt.emptyText')}
+            action={!data.appointments.length && <button className="btn btn-primary" onClick={() => setParams({ new: '1' })}><Plus size={16} /> {t('dash.bookAppt')}</button>} />
         </div>
       ) : (
         <div className="card card-flush">
@@ -95,7 +96,7 @@ export default function Appointments() {
                     <strong>{a.date.slice(8)}</strong>
                   </div>
                   <div className="list-main">
-                    <strong>{clientsById[a.clientId]?.fullName ?? 'Unknown client'}</strong>
+                    <strong>{clientsById[a.clientId]?.fullName ?? '—'}</strong>
                     <span className="muted">{formatDate(a.date)} · {formatTime(a.time)} · {a.serviceName}</span>
                   </div>
                 </button>
@@ -107,9 +108,9 @@ export default function Appointments() {
           </ul>
           {pages > 1 && (
             <div className="pager">
-              <button className="btn btn-ghost btn-sm" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-              <span className="muted">Page {page} of {pages}</span>
-              <button className="btn btn-ghost btn-sm" disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>
+              <button className="btn btn-ghost btn-sm" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('common.previous')}</button>
+              <span className="muted">{t('common.pageOf', { page, pages })}</span>
+              <button className="btn btn-ghost btn-sm" disabled={page === pages} onClick={() => setPage(page + 1)}>{t('common.next')}</button>
             </div>
           )}
         </div>

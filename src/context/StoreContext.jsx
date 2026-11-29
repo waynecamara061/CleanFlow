@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { DEFAULT_ADDONS, DEFAULT_QUOTE_SETTINGS } from '../lib/constants.js'
+import { DEFAULT_QUOTE_SETTINGS, defaultAddons } from '../lib/constants.js'
+import { translate } from '../i18n/lang.js'
 import { uid } from '../lib/format.js'
 import { buildSampleData } from '../lib/sample.js'
 
@@ -54,7 +55,7 @@ export function emptyData() {
     expenses: [],
     quotes: [],
     quoteSettings: structuredClone(DEFAULT_QUOTE_SETTINGS),
-    addons: DEFAULT_ADDONS.map((a) => ({ id: uid(), active: true, ...a })),
+    addons: defaultAddons().map((a) => ({ id: uid(), active: true, ...a })),
     activity: [],
   }
 }
@@ -99,7 +100,7 @@ export function StoreProvider({ children }) {
     async signUp({ email, password, fullName }) {
       const accounts = read(ACCOUNTS_KEY, {})
       const key = email.toLowerCase()
-      if (accounts[key]) throw new Error('An account with this email already exists. Try logging in.')
+      if (accounts[key]) throw new Error(translate('auth.err.exists'))
       const salt = uid()
       accounts[key] = { createdAt: new Date().toISOString(), salt, hash: await hashPassword(password, salt) }
       write(ACCOUNTS_KEY, accounts)
@@ -117,7 +118,7 @@ export function StoreProvider({ children }) {
       }
       const account = accounts[key]
       if (!account || account.hash !== (await hashPassword(password, account.salt))) {
-        throw new Error('Incorrect email or password.')
+        throw new Error(translate('auth.err.invalid'))
       }
       const role = account.role === 'admin' ? 'admin' : 'owner'
       startSession(key, remember, role)
@@ -126,7 +127,7 @@ export function StoreProvider({ children }) {
     async changePassword(current, next) {
       const accounts = read(ACCOUNTS_KEY, {})
       const account = accounts[session.email]
-      if (account.hash !== (await hashPassword(current, account.salt))) throw new Error('Current password is incorrect.')
+      if (account.hash !== (await hashPassword(current, account.salt))) throw new Error(translate('auth.err.currentPw'))
       account.hash = await hashPassword(next, account.salt)
       write(ACCOUNTS_KEY, accounts)
     },
@@ -175,10 +176,11 @@ export function StoreProvider({ children }) {
 
   const actions = useMemo(() => {
     const now = () => new Date().toISOString()
-    const log = (d, text, kind = 'info') => ({
-      ...d,
-      activity: [{ id: uid(), at: now(), text, kind }, ...d.activity].slice(0, 50),
-    })
+    // Activity entries are stored as translation keys ([key, params]) so they follow the UI language.
+    const log = (d, entry) => {
+      const item = Array.isArray(entry) ? { key: entry[0], params: entry[1] ?? {} } : { text: entry }
+      return { ...d, activity: [{ id: uid(), at: now(), ...item }, ...d.activity].slice(0, 50) }
+    }
     return {
       create(collection, item, activityText) {
         const record = { id: uid(), createdAt: now(), updatedAt: now(), ...item }
@@ -205,16 +207,16 @@ export function StoreProvider({ children }) {
       },
       setBusiness(business) {
         setData((d) => log({ ...d, business: { ...d.business, ...business, updatedAt: now() } },
-          d.business ? 'Business profile updated' : `Business “${business.name}” created`))
+          d.business ? ['activity.businessUpdated'] : ['activity.businessCreated', { name: business.name }]))
       },
       setProfile(profile) {
         setData((d) => ({ ...d, profile: { ...d.profile, ...profile } }))
       },
       setQuoteSettings(quoteSettings) {
-        setData((d) => log({ ...d, quoteSettings, pricingReviewed: true }, 'Pricing settings updated'))
+        setData((d) => log({ ...d, quoteSettings, pricingReviewed: true }, ['activity.pricingUpdated']))
       },
       loadSampleData() {
-        setData((d) => log({ ...d, ...buildSampleData(d) }, 'Sample data loaded'))
+        setData((d) => log({ ...d, ...buildSampleData(d) }, ['activity.sampleLoaded']))
       },
       clearBusinessData() {
         setData((d) => ({ ...emptyData(), profile: d.profile, business: d.business }))

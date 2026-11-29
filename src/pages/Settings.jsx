@@ -9,24 +9,21 @@ import BusinessForm from '../components/BusinessForm.jsx'
 import { PLANS, SERVICE_TYPES } from '../lib/constants.js'
 import { centsToInput, formatUSD, toCents } from '../lib/money.js'
 import { passwordStrength } from '../lib/format.js'
+import { translate as t } from '../i18n/lang.js'
+import { LangToggle } from '../i18n/index.jsx'
 
-const TABS = [
-  { value: 'business', label: 'Business' },
-  { value: 'pricing', label: 'Pricing' },
-  { value: 'account', label: 'Account' },
-  { value: 'plan', label: 'Plan & data' },
-]
+const TABS = ['business', 'pricing', 'account', 'plan']
 
 export default function Settings() {
   const [params, setParams] = useSearchParams()
-  const tab = TABS.some((t) => t.value === params.get('tab')) ? params.get('tab') : 'business'
+  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'business'
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title={t('nav.settings')} />
       <div className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.value} role="tab" aria-selected={tab === t.value} className={tab === t.value ? 'active' : ''}
-            onClick={() => setParams({ tab: t.value })}>{t.label}</button>
+        {TABS.map((v) => (
+          <button key={v} role="tab" aria-selected={tab === v} className={tab === v ? 'active' : ''}
+            onClick={() => setParams({ tab: v })}>{t(`settings.tab.${v}`)}</button>
         ))}
       </div>
       {tab === 'business' && <BusinessTab />}
@@ -42,10 +39,10 @@ function BusinessTab() {
   const toast = useToast()
   return (
     <section className="card settings-card">
-      <h2>Business profile</h2>
-      <p className="muted">Currency: USD. Dates and times use your business timezone.</p>
-      <BusinessForm key={data.business?.updatedAt} initial={data.business} submitLabel="Save changes"
-        onSubmit={(b) => { actions.setBusiness(b); toast('Business profile saved') }} />
+      <h2>{t('settings.bizProfile')}</h2>
+      <p className="muted">{t('settings.bizNote')}</p>
+      <BusinessForm key={data.business?.updatedAt} initial={data.business} submitLabel={t('common.saveChanges')}
+        onSubmit={(b) => { actions.setBusiness(b); toast(t('settings.toast.bizSaved')) }} />
     </section>
   )
 }
@@ -72,62 +69,62 @@ function PricingTab() {
     for (const s of SERVICE_TYPES) {
       const r = rates[s.value]
       const parsed = { base: toCents(r.base), bedroom: toCents(r.bedroom), bathroom: toCents(r.bathroom), sqft: /^\d+$/.test(r.sqft) ? Number(r.sqft) : null }
-      if (Object.values(parsed).some((v) => v == null)) return setError(`Check the ${s.label} prices — use amounts like 120 or 120.00, and whole cents per sq ft.`)
+      if (Object.values(parsed).some((v) => v == null)) return setError(t('settings.err.rates', { service: s.label }))
       next[s.value] = parsed
     }
     setError('')
     actions.setQuoteSettings(next)
-    toast('Pricing saved')
+    toast(t('settings.toast.pricingSaved'))
   }
 
   return (
     <>
       <section className="card settings-card">
-        <h2>Service rates</h2>
-        <p className="muted">Quote = base price + (bedrooms × rate) + (bathrooms × rate) + (sq ft × rate) + add-ons.</p>
+        <h2>{t('settings.rates')}</h2>
+        <p className="muted">{t('settings.ratesFormula')}</p>
         {error && <div className="alert alert-error">{error}</div>}
         <div className="rates-table-wrap">
           <table className="table rates-table">
-            <thead><tr><th>Service</th><th>Base ($)</th><th>Per bedroom ($)</th><th>Per bathroom ($)</th><th>Per sq ft (¢)</th></tr></thead>
+            <thead><tr><th>{t('appt.service')}</th><th>{t('settings.col.base')}</th><th>{t('settings.col.bedroom')}</th><th>{t('settings.col.bathroom')}</th><th>{t('settings.col.sqft')}</th></tr></thead>
             <tbody>
               {SERVICE_TYPES.map((s) => (
                 <tr key={s.value}>
                   <td><strong>{s.label}</strong></td>
                   {['base', 'bedroom', 'bathroom', 'sqft'].map((k) => (
-                    <td key={k}><input inputMode="decimal" value={rates[s.value][k]} onChange={setRate(s.value, k)} aria-label={`${s.label} ${k}`} /></td>
+                    <td key={k}><input inputMode="decimal" value={rates[s.value][k]} onChange={setRate(s.value, k)} aria-label={`${s.label} ${t(`settings.col.${k}`)}`} /></td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <button className="btn btn-primary" onClick={saveRates}>Save rates</button>
+        <button className="btn btn-primary" onClick={saveRates}>{t('settings.saveRates')}</button>
       </section>
 
       <section className="card settings-card">
         <div className="card-head">
-          <h2>Add-on services</h2>
-          <button className="btn btn-ghost btn-sm" onClick={() => setAddon({})}><Plus size={16} /> Add-on</button>
+          <h2>{t('settings.addons')}</h2>
+          <button className="btn btn-ghost btn-sm" onClick={() => setAddon({})}><Plus size={16} /> {t('settings.addon')}</button>
         </div>
         <ul className="list">
           {data.addons.map((a) => (
             <li key={a.id} className="list-row">
-              <label className="switch" title={a.active ? 'Active' : 'Inactive'}>
-                <input type="checkbox" checked={a.active} onChange={() => actions.update('addons', a.id, { active: !a.active })} aria-label={`${a.name} active`} />
+              <label className="switch" title={a.active ? t('settings.active') : t('settings.inactive')}>
+                <input type="checkbox" checked={a.active} onChange={() => actions.update('addons', a.id, { active: !a.active })} aria-label={`${a.name}: ${t('settings.active')}`} />
                 <span />
               </label>
               <div className="list-main"><strong className={a.active ? '' : 'muted'}>{a.name}</strong></div>
               <span className="money">{formatUSD(a.price)}</span>
-              <button className="btn btn-ghost btn-sm" onClick={() => setAddon(a)}>Edit</button>
-              <button className="icon-btn" aria-label={`Delete ${a.name}`} onClick={() => setAddonDelete(a)}><Trash2 size={17} /></button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setAddon(a)}>{t('common.edit')}</button>
+              <button className="icon-btn" aria-label={`${t('common.delete')} ${a.name}`} onClick={() => setAddonDelete(a)}><Trash2 size={17} /></button>
             </li>
           ))}
         </ul>
       </section>
 
       {addon && <AddonForm addon={addon} onClose={() => setAddon(null)} />}
-      <ConfirmDialog open={Boolean(addonDelete)} title="Delete add-on?" message="Saved quotes keep their prices. You can also just turn it off."
-        onCancel={() => setAddonDelete(null)} onConfirm={() => { actions.remove('addons', addonDelete.id); setAddonDelete(null); toast('Add-on deleted') }} />
+      <ConfirmDialog open={Boolean(addonDelete)} title={t('settings.addonDeleteTitle')} message={t('settings.addonDeleteMsg')}
+        onCancel={() => setAddonDelete(null)} onConfirm={() => { actions.remove('addons', addonDelete.id); setAddonDelete(null); toast(t('settings.toast.addonDeleted')) }} />
     </>
   )
 }
@@ -142,21 +139,21 @@ function AddonForm({ addon, onClose }) {
     e.preventDefault()
     const cents = toCents(price)
     const errs = {}
-    if (!name.trim()) errs.name = 'Enter a name.'
-    if (cents == null) errs.price = 'Enter a valid price.'
+    if (!name.trim()) errs.name = t('settings.err.addonName')
+    if (cents == null) errs.price = t('err.amount')
     setErrors(errs)
     if (Object.keys(errs).length) return
     if (addon.id) actions.update('addons', addon.id, { name: name.trim(), price: cents })
     else actions.create('addons', { name: name.trim(), price: cents, active: true })
-    toast('Add-on saved')
+    toast(t('settings.toast.addonSaved'))
     onClose()
   }
   return (
-    <Modal open onClose={onClose} title={addon.id ? 'Edit add-on' : 'New add-on'} size="sm"
-      footer={<><button className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" form="addon-form">Save</button></>}>
+    <Modal open onClose={onClose} title={addon.id ? t('settings.editAddon') : t('settings.newAddon')} size="sm"
+      footer={<><button className="btn btn-ghost" onClick={onClose}>{t('common.cancel')}</button><button className="btn btn-primary" form="addon-form">{t('common.save')}</button></>}>
       <form id="addon-form" className="stack" onSubmit={submit} noValidate>
-        <Field label="Name" error={errors.name}><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Inside cabinets" /></Field>
-        <Field label="Price (USD)" error={errors.price}>
+        <Field label={t('settings.addonName')} error={errors.name}><input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('settings.addonPlaceholder')} /></Field>
+        <Field label={t('field.price')} error={errors.price}>
           <div className="input-prefix"><span>$</span><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
         </Field>
       </form>
@@ -176,13 +173,13 @@ function AccountTab() {
 
   const changePassword = async (e) => {
     e.preventDefault()
-    if (pw.next.length < 8 || passwordStrength(pw.next).level < 2) return setPwError('Use at least 8 characters with a mix of letters, numbers or symbols.')
-    if (pw.next !== pw.confirm) return setPwError('New passwords don’t match.')
+    if (pw.next.length < 8 || passwordStrength(pw.next).level < 2) return setPwError(t('auth.err.weak'))
+    if (pw.next !== pw.confirm) return setPwError(t('auth.err.mismatch'))
     try {
       await auth.changePassword(pw.current, pw.next)
       setPw({ current: '', next: '', confirm: '' })
       setPwError('')
-      toast('Password updated')
+      toast(t('settings.toast.pwUpdated'))
     } catch (err) {
       setPwError(err.message)
     }
@@ -191,43 +188,49 @@ function AccountTab() {
   return (
     <>
       <section className="card settings-card">
-        <h2>Profile</h2>
-        <form className="form-grid" onSubmit={(e) => { e.preventDefault(); if (name.trim().length < 2) return; actions.setProfile({ fullName: name.trim() }); toast('Profile saved') }}>
-          <Field label="Your name"><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <Field label="Login email" hint="Email changes will be available once the backend is connected."><input value={session.email} disabled /></Field>
-          <div className="field-full"><button className="btn btn-primary">Save profile</button></div>
+        <h2>{t('settings.profile')}</h2>
+        <form className="form-grid" onSubmit={(e) => { e.preventDefault(); if (name.trim().length < 2) return; actions.setProfile({ fullName: name.trim() }); toast(t('settings.toast.profileSaved')) }}>
+          <Field label={t('auth.yourName')}><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field label={t('settings.loginEmail')} hint={t('settings.loginEmailHint')}><input value={session.email} disabled /></Field>
+          <div className="field-full"><button className="btn btn-primary">{t('settings.saveProfile')}</button></div>
         </form>
       </section>
 
       <section className="card settings-card">
-        <h2>Change password</h2>
+        <h2>{t('settings.changePw')}</h2>
         <form className="form-grid" onSubmit={changePassword} noValidate>
           {pwError && <div className="alert alert-error field-full">{pwError}</div>}
-          <Field label="Current password" full><input type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></Field>
-          <Field label="New password"><input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></Field>
-          <Field label="Confirm new password"><input type="password" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></Field>
-          <div className="field-full"><button className="btn btn-primary">Update password</button></div>
+          <Field label={t('settings.currentPw')} full><input type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></Field>
+          <Field label={t('settings.newPw')}><input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></Field>
+          <Field label={t('settings.confirmPw')}><input type="password" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></Field>
+          <div className="field-full"><button className="btn btn-primary">{t('settings.updatePw')}</button></div>
         </form>
       </section>
 
       <section className="card settings-card">
-        <h2>Session</h2>
-        <button className="btn btn-ghost" onClick={() => { auth.logOut(); navigate('/login') }}><LogOut size={16} /> Log out</button>
+        <h2>{t('settings.language')}</h2>
+        <p className="muted">{t('settings.languageHint')}</p>
+        <LangToggle />
+      </section>
+
+      <section className="card settings-card">
+        <h2>{t('settings.session')}</h2>
+        <button className="btn btn-ghost" onClick={() => { auth.logOut(); navigate('/login') }}><LogOut size={16} /> {t('common.logout')}</button>
       </section>
 
       <section className="card settings-card danger-zone">
-        <h2>Delete account</h2>
-        <p className="muted">Permanently deletes your account and all business data stored in this browser. Export your data first if you want a copy.</p>
-        <button className="btn btn-danger" onClick={() => setDeleting(true)}>Delete my account</button>
+        <h2>{t('settings.deleteAccount')}</h2>
+        <p className="muted">{t('settings.deleteAccountText')}</p>
+        <button className="btn btn-danger" onClick={() => setDeleting(true)}>{t('settings.deleteMine')}</button>
       </section>
 
-      <Modal open={deleting} onClose={() => setDeleting(false)} title="Delete account?" size="sm"
+      <Modal open={deleting} onClose={() => setDeleting(false)} title={t('settings.deleteAccountTitle')} size="sm"
         footer={<>
-          <button className="btn btn-ghost" onClick={() => setDeleting(false)}>Cancel</button>
-          <button className="btn btn-danger" disabled={confirmText !== 'DELETE'} onClick={() => { auth.deleteAccount(); navigate('/') }}>Delete forever</button>
+          <button className="btn btn-ghost" onClick={() => setDeleting(false)}>{t('common.cancel')}</button>
+          <button className="btn btn-danger" disabled={confirmText !== 'DELETE'} onClick={() => { auth.deleteAccount(); navigate('/') }}>{t('settings.deleteForever')}</button>
         </>}>
-        <p className="muted">This can’t be undone. Type <strong>DELETE</strong> to confirm.</p>
-        <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} aria-label="Type DELETE to confirm" />
+        <p className="muted">{t('settings.typeDelete')} <strong>DELETE</strong></p>
+        <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} aria-label={t('settings.typeDelete')} />
       </Modal>
     </>
   )
@@ -251,31 +254,31 @@ function PlanTab() {
   return (
     <>
       <section className="card settings-card">
-        <h2>Your plan</h2>
-        <p className="muted">You’re on the free preview. Billing will be enabled when payments are connected — you won’t be charged in this preview.</p>
+        <h2>{t('settings.yourPlan')}</h2>
+        <p className="muted">{t('settings.planNote')}</p>
         <div className="plan-grid">
           {PLANS.map((p) => (
             <div key={p.id} className={`plan ${p.id === 'starter' ? 'plan-featured' : ''}`}>
-              <div className="row-between"><h3>{p.name}</h3>{p.soon && <span className="tag">Coming soon</span>}</div>
-              <div className="plan-price">${p.price}<span>/month</span></div>
-              <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
-              <button className="btn btn-ghost btn-block" disabled>Billing not yet available</button>
+              <div className="row-between"><h3>{t(`plan.${p.id}.name`)}</h3>{p.soon && <span className="tag">{t('plan.soon')}</span>}</div>
+              <div className="plan-price">${p.price}<span>{t('plan.perMonth')}</span></div>
+              <ul>{p.features.map((f) => <li key={f}>{t(f)}</li>)}</ul>
+              <button className="btn btn-ghost btn-block" disabled>{t('settings.billingNA')}</button>
             </div>
           ))}
         </div>
       </section>
       <section className="card settings-card">
-        <h2>Your data</h2>
-        <p className="muted">Download everything as a JSON file, or start over with an empty workspace.</p>
+        <h2>{t('settings.yourData')}</h2>
+        <p className="muted">{t('settings.yourDataText')}</p>
         <div className="btn-row">
-          <button className="btn btn-ghost" onClick={exportData}><Download size={16} /> Export data</button>
-          <button className="btn btn-ghost" onClick={() => { actions.loadSampleData(); toast('Sample data loaded') }}>Load sample data</button>
-          <button className="btn btn-danger" onClick={() => setClearing(true)}>Clear all records</button>
+          <button className="btn btn-ghost" onClick={exportData}><Download size={16} /> {t('settings.export')}</button>
+          <button className="btn btn-ghost" onClick={() => { actions.loadSampleData(); toast(t('settings.toast.sampleLoaded')) }}>{t('common.loadSample')}</button>
+          <button className="btn btn-danger" onClick={() => setClearing(true)}>{t('settings.clearAll')}</button>
         </div>
       </section>
-      <ConfirmDialog open={clearing} title="Clear all records?" confirmLabel="Clear everything"
-        message="Removes all clients, appointments, quotes and expenses, and resets pricing. Your business profile and login stay."
-        onCancel={() => setClearing(false)} onConfirm={() => { actions.clearBusinessData(); setClearing(false); toast('All records cleared') }} />
+      <ConfirmDialog open={clearing} title={t('settings.clearTitle')} confirmLabel={t('settings.clearConfirm')}
+        message={t('settings.clearMsg')}
+        onCancel={() => setClearing(false)} onConfirm={() => { actions.clearBusinessData(); setClearing(false); toast(t('settings.toast.cleared')) }} />
     </>
   )
 }

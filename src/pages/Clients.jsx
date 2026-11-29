@@ -8,6 +8,7 @@ import { AppointmentForm, ClientForm } from '../components/forms.jsx'
 import { formatDate, formatTime } from '../lib/dates.js'
 import { formatUSD } from '../lib/money.js'
 import { initials } from '../lib/format.js'
+import { translate as t } from '../i18n/lang.js'
 
 const PAGE_SIZE = 20
 
@@ -39,32 +40,32 @@ export function Clients() {
 
   return (
     <>
-      <PageHeader title="Clients" subtitle={`${data.clients.filter((c) => !c.deletedAt).length} active clients`}
-        actions={<button className="btn btn-primary" onClick={() => setModal(true)}><Plus size={16} /> New client</button>} />
+      <PageHeader title={t('nav.clients')} subtitle={t('client.activeCount', { n: data.clients.filter((c) => !c.deletedAt).length })}
+        actions={<button className="btn btn-primary" onClick={() => setModal(true)}><Plus size={16} /> {t('client.new')}</button>} />
 
       <div className="toolbar">
         <div className="search">
           <Search size={16} />
-          <input placeholder="Search by name, phone, email or address" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1) }} aria-label="Search clients" />
+          <input placeholder={t('client.search')} value={query} onChange={(e) => { setQuery(e.target.value); setPage(1) }} aria-label={t('client.search')} />
         </div>
-        <Segmented label="Client view" value={view} onChange={(v) => { setView(v); setPage(1) }}
-          options={[{ value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }]} />
+        <Segmented label={t('client.view')} value={view} onChange={(v) => { setView(v); setPage(1) }}
+          options={[{ value: 'active', label: t('client.active') }, { value: 'archived', label: t('client.archived') }]} />
       </div>
 
       {rows.length === 0 ? (
         <div className="card">
           {query || view === 'archived' ? (
-            <EmptyState icon={Search} title="No clients found" text={view === 'archived' ? 'Archived clients will appear here.' : 'Try a different search.'} />
+            <EmptyState icon={Search} title={t('client.noneFound')} text={view === 'archived' ? t('client.archivedEmpty') : t('common.tryAnotherSearch')} />
           ) : (
-            <EmptyState icon={Users} title="No clients yet" text="Add your first client to start booking appointments."
-              action={<button className="btn btn-primary" onClick={() => setModal(true)}><Plus size={16} /> Add client</button>} />
+            <EmptyState icon={Users} title={t('client.emptyTitle')} text={t('client.emptyText')}
+              action={<button className="btn btn-primary" onClick={() => setModal(true)}><Plus size={16} /> {t('dash.qa.client')}</button>} />
           )}
         </div>
       ) : (
         <div className="card card-flush">
           <table className="table">
             <thead>
-              <tr><th>Client</th><th className="hide-mobile">Phone</th><th className="hide-tablet">Address</th><th>Appointments</th><th className="hide-mobile">Last service</th></tr>
+              <tr><th>{t('field.client')}</th><th className="hide-mobile">{t('field.phone')}</th><th className="hide-tablet">{t('field.address')}</th><th>{t('nav.appointments')}</th><th className="hide-mobile">{t('client.lastService')}</th></tr>
             </thead>
             <tbody>
               {visible.map((c) => (
@@ -85,9 +86,9 @@ export function Clients() {
           </table>
           {pages > 1 && (
             <div className="pager">
-              <button className="btn btn-ghost btn-sm" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-              <span className="muted">Page {page} of {pages}</span>
-              <button className="btn btn-ghost btn-sm" disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>
+              <button className="btn btn-ghost btn-sm" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('common.previous')}</button>
+              <span className="muted">{t('common.pageOf', { page, pages })}</span>
+              <button className="btn btn-ghost btn-sm" disabled={page === pages} onClick={() => setPage(page + 1)}>{t('common.next')}</button>
             </div>
           )}
         </div>
@@ -111,8 +112,8 @@ export function ClientDetail() {
   )
 
   if (!client) {
-    return <EmptyState icon={Users} title="Client not found" text="This client may have been removed."
-      action={<Link className="btn btn-ghost" to="/app/clients">Back to clients</Link>} />
+    return <EmptyState icon={Users} title={t('client.notFound')} text={t('client.notFoundText')}
+      action={<Link className="btn btn-ghost" to="/app/clients">{t('client.back')}</Link>} />
   }
 
   const completed = history.filter((a) => a.status === 'completed')
@@ -120,44 +121,44 @@ export function ClientDetail() {
 
   return (
     <>
-      <Link to="/app/clients" className="back-link"><ArrowLeft size={16} /> Clients</Link>
+      <Link to="/app/clients" className="back-link"><ArrowLeft size={16} /> {t('nav.clients')}</Link>
       <PageHeader
         title={client.fullName}
-        subtitle={client.deletedAt ? 'Archived client' : `Client since ${formatDate(client.createdAt.slice(0, 10))}`}
+        subtitle={client.deletedAt ? t('client.archivedClient') : t('client.since', { date: formatDate(client.createdAt.slice(0, 10)) })}
         actions={client.deletedAt ? (
-          <button className="btn btn-primary" onClick={() => { actions.update('clients', id, { deletedAt: null }, `Client “${client.fullName}” restored`); toast('Client restored') }}>
-            <RotateCcw size={16} /> Restore
+          <button className="btn btn-primary" onClick={() => { actions.update('clients', id, { deletedAt: null }, ['activity.clientRestored', { name: client.fullName }]); toast(t('client.toast.restored')) }}>
+            <RotateCcw size={16} /> {t('client.restore')}
           </button>
         ) : (
           <>
-            <button className="btn btn-ghost" onClick={() => setModal('archive')}><Archive size={16} /> Archive</button>
-            <button className="btn btn-ghost" onClick={() => setModal('edit')}><Pencil size={16} /> Edit</button>
-            <button className="btn btn-primary" onClick={() => setModal('appt')}><Plus size={16} /> Book</button>
+            <button className="btn btn-ghost" onClick={() => setModal('archive')}><Archive size={16} /> {t('client.archive')}</button>
+            <button className="btn btn-ghost" onClick={() => setModal('edit')}><Pencil size={16} /> {t('common.edit')}</button>
+            <button className="btn btn-primary" onClick={() => setModal('appt')}><Plus size={16} /> {t('client.book')}</button>
           </>
         )}
       />
 
       <div className="grid-detail">
         <section className="card">
-          <h2>Contact</h2>
+          <h2>{t('client.contact')}</h2>
           <ul className="info-list">
-            <li><Phone size={16} /> {client.phone ? <a href={`tel:${client.phone.replace(/\D/g, '')}`}>{client.phone}</a> : <span className="muted">No phone</span>}</li>
-            <li><Mail size={16} /> {client.email ? <a href={`mailto:${client.email}`}>{client.email}</a> : <span className="muted">No email</span>}</li>
-            <li><MapPin size={16} /> {client.address || <span className="muted">No address</span>}</li>
+            <li><Phone size={16} /> {client.phone ? <a href={`tel:${client.phone.replace(/\D/g, '')}`}>{client.phone}</a> : <span className="muted">{t('client.noPhone')}</span>}</li>
+            <li><Mail size={16} /> {client.email ? <a href={`mailto:${client.email}`}>{client.email}</a> : <span className="muted">{t('client.noEmail')}</span>}</li>
+            <li><MapPin size={16} /> {client.address || <span className="muted">{t('client.noAddress')}</span>}</li>
           </ul>
-          <h3>Notes</h3>
-          <p className={client.notes ? 'pre-wrap' : 'muted'}>{client.notes || 'No notes yet.'}</p>
+          <h3>{t('field.notes')}</h3>
+          <p className={client.notes ? 'pre-wrap' : 'muted'}>{client.notes || t('client.noNotes')}</p>
           <div className="mini-stats">
-            <div><span className="muted">Appointments</span><strong>{history.length}</strong></div>
-            <div><span className="muted">Completed</span><strong>{completed.length}</strong></div>
-            <div><span className="muted">Revenue</span><strong>{formatUSD(revenue)}</strong></div>
+            <div><span className="muted">{t('nav.appointments')}</span><strong>{history.length}</strong></div>
+            <div><span className="muted">{t('status.completed')}</span><strong>{completed.length}</strong></div>
+            <div><span className="muted">{t('fin.revenue')}</span><strong>{formatUSD(revenue)}</strong></div>
           </div>
         </section>
 
         <section className="card">
-          <h2>Appointment history</h2>
+          <h2>{t('client.history')}</h2>
           {history.length === 0 ? (
-            <EmptyState icon={CalendarClock} title="No appointments yet" text="Book this client’s first cleaning." />
+            <EmptyState icon={CalendarClock} title={t('appt.emptyTitle')} text={t('client.historyEmpty')} />
           ) : (
             <ul className="list">
               {history.map((a) => (
@@ -177,10 +178,10 @@ export function ClientDetail() {
 
       {modal === 'edit' && <ClientForm open client={client} onClose={() => setModal(null)} />}
       {modal === 'appt' && <AppointmentForm open prefill={{ clientId: id }} onClose={() => setModal(null)} />}
-      <ConfirmDialog open={modal === 'archive'} title="Archive this client?" confirmLabel="Archive"
-        message="Archived clients are hidden from lists and booking, but their history is kept. You can restore them anytime."
+      <ConfirmDialog open={modal === 'archive'} title={t('client.archiveTitle')} confirmLabel={t('client.archive')}
+        message={t('client.archiveMsg')}
         onCancel={() => setModal(null)}
-        onConfirm={() => { actions.update('clients', id, { deletedAt: new Date().toISOString() }, `Client “${client.fullName}” archived`); toast('Client archived'); setModal(null) }} />
+        onConfirm={() => { actions.update('clients', id, { deletedAt: new Date().toISOString() }, ['activity.clientArchived', { name: client.fullName }]); toast(t('client.toast.archived')); setModal(null) }} />
     </>
   )
 }
