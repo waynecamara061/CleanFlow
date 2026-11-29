@@ -1,0 +1,190 @@
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { DEFAULT_ADDONS, DEFAULT_QUOTE_SETTINGS } from '../lib/constants.js'
+import { uid } from '../lib/format.js'
+import { buildSampleData } from '../lib/sample.js'
+
+/*
+ * Local data layer.
+ * Everything lives in localStorage, scoped per account email, behind a small API
+ * (create / update / remove / setBusiness ...). When the Supabase backend is added,
+ * only this file needs to change — pages never touch storage directly.
+ */
+
+const SESSION_KEY = 'cleanflow:session'
+const ACCOUNTS_KEY = 'cleanflow:accounts'
+const dataKey = (email) => `cleanflow:data:${email.toLowerCase()}`
+
+// Preview-only credential check. Supabase Auth replaces this entirely.
+async function hashPassword(password, salt) {
+  const bytes = new TextEncoder().encode(`${salt}:${password}`)
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+const read = (key, fallback) => {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : fallback
+  } catch {
+    return fallback
+  }
+}
+const write = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* storage full or blocked — app keeps working in memory */
+  }
+}
+
+export function emptyData() {
+  return {
+    profile: { fullName: '' },
+    business: null,
+    clients: [],
+    appointments: [],
+    expenses: [],
+    quotes: [],
+    quoteSettings: structuredClone(DEFAULT_QUOTE_SETTINGS),
+    addons: DEFAULT_ADDONS.map((a) => ({ id: uid(), active: true, ...a })),
+    activity: [],
+  }
+}
+
+const StoreContext = createContext(null)
+
+export function StoreProvider({ children }) {
+  const [session, setSession] = useState(() => read(SESSION_KEY, null))
+  const [data, setData] = useState(() => (session ? read(dataKey(session.email), emptyData()) : null))
+
+  // Persist on every change.
+  useEffect(() => {
+    if (session && data) write(dataKey(session.email), data)
+  }, [session, data])
+
+  // Keep multiple tabs in sync.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === SESSION_KEY) {
+        const s = read(SESSION_KEY, null)
+        setSession(s)
+        setData(s ? read(dataKey(s.email), emptyData()) : null)
+      } else if (session && e.key === dataKey(session.email)) {
+        setData(read(e.key, emptyData()))
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [session])
+
+  const startSession = useCallback((email, remember) => {
+    const s = { email: email.toLowerCase(), remember, startedAt: Date.now() }
+    write(SESSION_KEY, s)
+    setSession(s)
+    setData(read(dataKey(s.email), emptyData()))
+  }, [])
+
+  const auth = useMemo(() => ({
+    async signUp({ email, password, fullName }) {
+      const accounts = read(ACCOUNTS_KEY, {})
+      const key = email.toLowerCase()
+      if (accounts[key]) throw new Error('An account with this email already exists. Try logging in.')
+      const salt = uid()
+      accounts[key] = { createdAt: new Date().toISOString(), salt, hash: await hashPassword(password, salt) }
+      write(ACCOUNTS_KEY, accounts)
+      write(dataKey(key), { ...emptyData(), profile: { fullName } })
+      startSession(key, true)
+    },
+    async logIn({ email, password, remember }) {
+      const account = read(ACCOUNTS_KEY, {})[email.toLowerCase()]
+      if (!account || account.hash !== (await hashPassword(password, account.salt))) {
+        throw new Error('Incorrect email or password.')
+      }
+      startSession(email, remember)
+    },
+    async changePassword(current, next) {
+      const accounts = read(ACCOUNTS_KEY, {})
+      const account = accounts[session.email]
+      if (account.hash !== (await hashPassword(current, account.salt))) throw new Error('Current password is incorrect.')
+      account.hash = await hashPassword(next, account.salt)
+      write(ACCOUNTS_KEY, accounts)
+    },
+    logOut() {
+      localStorage.removeItem(SESSION_KEY)
+      setSession(null)
+      setData(null)
+    },
+    deleteAccount() {
+      if (!session) return
+      const accounts = read(ACCOUNTS_KEY, {})
+      delete accounts[session.email]
+      write(ACCOUNTS_KEY, accounts)
+      localStorage.removeItem(dataKey(session.email))
+      localStorage.removeItem(SESSION_KEY)
+      setSession(null)
+      setData(null)
+    },
+    accountExists(email) {
+      return Boolean(read(ACCOUNTS_KEY, {})[String(email).toLowerCase()])
+    },
+  }), [session, startSession])
+
+  const actions = useMemo(() => {
+    const now = () => new Date().toISOString()
+    const log = (d, text, kind = 'info') => ({
+      ...d,
+      activity: [{ id: uid(), at: now(), text, kind }, ...d.activity].slice(0, 50),
+    })
+    return {
+      create(collection, item, activityText) {
+        const record = { id: uid(), createdAt: now(), updatedAt: now(), ...item }
+        setData((d) => {
+          const next = { ...d, [collection]: [record, ...d[collection]] }
+          return activityText ? log(next, activityText) : next
+        })
+        return record
+      },
+      update(collection, id, patch, activityText) {
+        setData((d) => {
+          const next = {
+            ...d,
+            [collection]: d[collection].map((r) => (r.id === id ? { ...r, ...patch, updatedAt: now() } : r)),
+          }
+          return activityText ? log(next, activityText) : next
+        })
+      },
+      remove(collection, id, activityText) {
+        setData((d) => {
+          const next = { ...d, [collection]: d[collection].filter((r) => r.id !== id) }
+          return activityText ? log(next, activityText) : next
+        })
+      },
+      setBusiness(business) {
+        setData((d) => log({ ...d, business: { ...d.business, ...business, updatedAt: now() } },
+          d.business ? 'Business profile updated' : `Business “${business.name}” created`))
+      },
+      setProfile(profile) {
+        setData((d) => ({ ...d, profile: { ...d.profile, ...profile } }))
+      },
+      setQuoteSettings(quoteSettings) {
+        setData((d) => log({ ...d, quoteSettings, pricingReviewed: true }, 'Pricing settings updated'))
+      },
+      loadSampleData() {
+        setData((d) => log({ ...d, ...buildSampleData(d) }, 'Sample data loaded'))
+      },
+      clearBusinessData() {
+        setData((d) => ({ ...emptyData(), profile: d.profile, business: d.business }))
+      },
+    }
+  }, [])
+
+  const value = useMemo(() => ({ session, data, auth, actions }), [session, data, auth, actions])
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext)
+  if (!ctx) throw new Error('useStore must be used inside <StoreProvider>')
+  return ctx
+}
