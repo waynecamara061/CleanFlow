@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, ArrowLeft, MailCheck } from 'lucide-react'
-import { useStore } from '../context/StoreContext.jsx'
+import { ADMIN_USERNAME, useStore } from '../context/StoreContext.jsx'
 import { Field, Logo } from '../components/ui.jsx'
 import { isValidEmail, passwordStrength } from '../lib/format.js'
 
@@ -42,11 +42,13 @@ export function Login() {
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!isValidEmail(form.email) || !form.password) return setError('Enter your email and password.')
+    const isAdminLogin = form.email.trim().toLowerCase() === ADMIN_USERNAME
+    if ((!isValidEmail(form.email) && !isAdminLogin) || !form.password) return setError('Enter your email and password.')
     setBusy(true)
     try {
-      await auth.logIn(form)
-      navigate(location.state?.from || '/app', { replace: true })
+      const role = await auth.logIn(form)
+      if (role === 'admin') navigate('/admin', { replace: true })
+      else navigate(location.state?.from || '/app', { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -60,7 +62,7 @@ export function Login() {
       <form className="stack" onSubmit={submit} noValidate>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         <Field label="Email">
-          <input type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <input type="text" inputMode="email" autoCapitalize="none" autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         </Field>
         <Field label="Password">
           <PasswordInput autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />

@@ -15,11 +15,13 @@ const Calendar = lazy(() => import('./pages/Calendar.jsx'))
 const Quotes = lazy(() => import('./pages/Quotes.jsx'))
 const Finances = lazy(() => import('./pages/Finances.jsx'))
 const Settings = lazy(() => import('./pages/Settings.jsx'))
+const Admin = lazy(() => import('./pages/Admin.jsx'))
 
 function RequireAuth({ children, needsBusiness = true }) {
   const { session, data } = useStore()
   const location = useLocation()
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (session.role === 'admin') return <Navigate to="/admin" replace />
   if (needsBusiness && !data?.business) return <Navigate to="/onboarding" replace />
   if (!needsBusiness && data?.business) return <Navigate to="/app" replace />
   return children
@@ -27,7 +29,16 @@ function RequireAuth({ children, needsBusiness = true }) {
 
 function GuestOnly({ children }) {
   const { session } = useStore()
-  return session ? <Navigate to="/app" replace /> : children
+  if (!session) return children
+  return <Navigate to={session.role === 'admin' ? '/admin' : '/app'} replace />
+}
+
+// UI gate only. Real enforcement must live on the backend (Supabase RLS / server checks).
+function RequireAdmin({ children }) {
+  const { session } = useStore()
+  if (!session) return <Navigate to="/login" replace state={{ from: '/admin' }} />
+  if (session.role !== 'admin') return <Navigate to="/app" replace />
+  return children
 }
 
 function NotFound() {
@@ -62,6 +73,7 @@ export default function App() {
         <Route path="finances" element={<Suspense fallback={<Loading />}><Finances /></Suspense>} />
         <Route path="settings" element={<Suspense fallback={<Loading />}><Settings /></Suspense>} />
       </Route>
+      <Route path="/admin" element={<RequireAdmin><Suspense fallback={<Loading />}><Admin /></Suspense></RequireAdmin>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

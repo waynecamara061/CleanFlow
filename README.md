@@ -35,5 +35,22 @@ Connecting Supabase only requires replacing `src/context/StoreContext.jsx`. Page
 Not yet implemented because they need a backend: real auth/email confirmation, password-recovery emails,
 email changes, Stripe billing, and multi-device sync.
 
+## Platform admin (preview)
+Log in at `/login` with:
+
+| User | Password |
+|------|----------|
+| `admin` | `admin1234` |
+
+The account is created automatically on first login and opens `/admin`, which provides:
+- platform totals (accounts, businesses, clients, appointments, revenue, quotes)
+- account list with search, account details, and account deletion
+- admin password change (key icon)
+- a PT/EN language toggle for the admin panel, remembered per browser
+
+Admins cannot open `/app`, and business owners cannot open `/admin`. This is a UI-only gate.
+In preview mode the panel only sees accounts created in the same browser.
+With a real backend, admin access must be enforced server-side, and the default password must not ship to production.
+
 ## Deploy
 Static site. `public/_redirects` provides the SPA fallback for Cloudflare Pages and Netlify.

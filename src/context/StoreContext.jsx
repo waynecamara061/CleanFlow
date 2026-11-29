@@ -15,6 +15,13 @@ const SESSION_KEY = 'cleanflow:session'
 const ACCOUNTS_KEY = 'cleanflow:accounts'
 const dataKey = (email) => `cleanflow:data:${email.toLowerCase()}`
 
+// Default platform admin for the preview. Change the password after first login (Admin → Settings).
+export const ADMIN_USERNAME = 'admin'
+const DEFAULT_ADMIN_PASSWORD = 'admin1234'
+
+// Admins have no business workspace of their own.
+const loadDataFor = (s) => (s && s.role !== 'admin' ? read(dataKey(s.email), emptyData()) : null)
+
 // Preview-only credential check. Supabase Auth replaces this entirely.
 async function hashPassword(password, salt) {
   const bytes = new TextEncoder().encode(`${salt}:${password}`)
@@ -56,7 +63,8 @@ const StoreContext = createContext(null)
 
 export function StoreProvider({ children }) {
   const [session, setSession] = useState(() => read(SESSION_KEY, null))
-  const [data, setData] = useState(() => (session ? read(dataKey(session.email), emptyData()) : null))
+  const [data, setData] = useState(() => loadDataFor(session))
+  const [adminVersion, setAdminVersion] = useState(0)
 
   // Persist on every change.
   useEffect(() => {
@@ -69,7 +77,9 @@ export function StoreProvider({ children }) {
       if (e.key === SESSION_KEY) {
         const s = read(SESSION_KEY, null)
         setSession(s)
-        setData(s ? read(dataKey(s.email), emptyData()) : null)
+        setData(loadDataFor(s))
+      } else if (session?.role === 'admin' && (e.key === ACCOUNTS_KEY || e.key?.startsWith('cleanflow:data:'))) {
+        setAdminVersion((v) => v + 1)
       } else if (session && e.key === dataKey(session.email)) {
         setData(read(e.key, emptyData()))
       }
@@ -78,11 +88,11 @@ export function StoreProvider({ children }) {
     return () => window.removeEventListener('storage', onStorage)
   }, [session])
 
-  const startSession = useCallback((email, remember) => {
-    const s = { email: email.toLowerCase(), remember, startedAt: Date.now() }
+  const startSession = useCallback((email, remember, role = 'owner') => {
+    const s = { email: email.toLowerCase(), remember, role, startedAt: Date.now() }
     write(SESSION_KEY, s)
     setSession(s)
-    setData(read(dataKey(s.email), emptyData()))
+    setData(loadDataFor(s))
   }, [])
 
   const auth = useMemo(() => ({
@@ -97,11 +107,21 @@ export function StoreProvider({ children }) {
       startSession(key, true)
     },
     async logIn({ email, password, remember }) {
-      const account = read(ACCOUNTS_KEY, {})[email.toLowerCase()]
+      const key = email.trim().toLowerCase()
+      const accounts = read(ACCOUNTS_KEY, {})
+      // Seed the default platform admin on first use.
+      if (key === ADMIN_USERNAME && !accounts[key]) {
+        const salt = uid()
+        accounts[key] = { createdAt: new Date().toISOString(), salt, hash: await hashPassword(DEFAULT_ADMIN_PASSWORD, salt), role: 'admin' }
+        write(ACCOUNTS_KEY, accounts)
+      }
+      const account = accounts[key]
       if (!account || account.hash !== (await hashPassword(password, account.salt))) {
         throw new Error('Incorrect email or password.')
       }
-      startSession(email, remember)
+      const role = account.role === 'admin' ? 'admin' : 'owner'
+      startSession(key, remember, role)
+      return role
     },
     async changePassword(current, next) {
       const accounts = read(ACCOUNTS_KEY, {})
@@ -129,6 +149,29 @@ export function StoreProvider({ children }) {
       return Boolean(read(ACCOUNTS_KEY, {})[String(email).toLowerCase()])
     },
   }), [session, startSession])
+
+  // Platform admin tools. Preview only: they see the accounts stored in this browser.
+  const admin = useMemo(() => {
+    const isAdmin = session?.role === 'admin'
+    return {
+      version: adminVersion,
+      listAccounts() {
+        if (!isAdmin) return []
+        const accounts = read(ACCOUNTS_KEY, {})
+        return Object.entries(accounts)
+          .filter(([, a]) => a.role !== 'admin')
+          .map(([email, a]) => ({ email, createdAt: a.createdAt, data: read(dataKey(email), emptyData()) }))
+      },
+      deleteAccount(email) {
+        if (!isAdmin || email === ADMIN_USERNAME) return
+        const accounts = read(ACCOUNTS_KEY, {})
+        delete accounts[email]
+        write(ACCOUNTS_KEY, accounts)
+        localStorage.removeItem(dataKey(email))
+        setAdminVersion((v) => v + 1)
+      },
+    }
+  }, [session, adminVersion])
 
   const actions = useMemo(() => {
     const now = () => new Date().toISOString()
@@ -179,7 +222,7 @@ export function StoreProvider({ children }) {
     }
   }, [])
 
-  const value = useMemo(() => ({ session, data, auth, actions }), [session, data, auth, actions])
+  const value = useMemo(() => ({ session, data, auth, actions, admin }), [session, data, auth, actions, admin])
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }
 
